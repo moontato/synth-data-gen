@@ -94,7 +94,7 @@ EXAMPLES:
 {examples}
 
 Output ONLY valid JSONL, one object per line, no preamble, no markdown code fences, no explanation. Each line must exactly match this format:
-{{"instruction": "Convert this sentence to {name}: <input sentence>", "output": "<{name} output>"}}
+{{"instruction": "{name}: <input sentence>", "output": "<{name} output>"}}
 """
 
 
