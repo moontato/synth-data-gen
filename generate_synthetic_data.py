@@ -94,7 +94,7 @@ EXAMPLES:
 {examples}
 
 Output ONLY valid JSONL, one object per line, no preamble, no markdown code fences, no explanation. Each line must exactly match this format:
-{{"instruction": "{name}: <input sentence>", "output": "<{name} output>"}}
+{{"input": "<input sentence>", "output": "<{name} output>"}}
 """
 
 
@@ -124,7 +124,7 @@ def call_lm_studio(url: str, model: str, system_prompt: str, user_prompt: str,
 
 
 def parse_jsonl_lines(raw_text: str):
-    """Parse model output into valid (instruction, output) dicts, skipping junk lines."""
+    """Parse model output into valid (input, output) dicts, skipping junk lines."""
     valid = []
     for line in raw_text.strip().splitlines():
         line = line.strip().strip("`")
@@ -132,7 +132,7 @@ def parse_jsonl_lines(raw_text: str):
             continue
         try:
             obj = json.loads(line)
-            if "instruction" in obj and "output" in obj:
+            if "input" in obj and "output" in obj:
                 valid.append(obj)
         except json.JSONDecodeError:
             continue
@@ -239,7 +239,7 @@ def main():
     print(f"  LM Studio URL  : {config['lm_studio_url']}")
     print(f"---------------------\n")
 
-    seen_instructions = set()
+    seen_inputs = set()
     total_written = 0
 
     with open(config["output_file"], "a", encoding="utf-8") as f:
@@ -268,10 +268,10 @@ def main():
 
             new_count = 0
             for obj in batch_lines:
-                key = obj["instruction"].strip().lower()
-                if key in seen_instructions:
+                key = obj["input"].strip().lower()
+                if key in seen_inputs:
                     continue
-                seen_instructions.add(key)
+                seen_inputs.add(key)
                 f.write(json.dumps(obj, ensure_ascii=False) + "\n")
                 new_count += 1
 
@@ -285,6 +285,16 @@ def main():
                 break
 
     print(f"\nDone. Wrote {total_written} unique examples to {config['output_file']}")
+
+    sample = [
+        {"input": "I am going to the store to buy some milk.", "output": "Me go store. Get milk."},
+        {"input": "The weather today is quite pleasant.", "output": "Sky good today."},
+        {"input": "She is running late because of traffic.", "output": "Her late. Many wagon block road."},
+    ]
+    print("\n--- Sample JSONL entries (input/output format) ---")
+    for entry in sample:
+        print(json.dumps(entry, ensure_ascii=False))
+    print("---")
 
 
 if __name__ == "__main__":
