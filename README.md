@@ -79,7 +79,7 @@ The script supports two ways to configure parameters: **JSON config files** (rec
 
 1. **System prompt** is auto-generated from the `transformation` config block (name, rules, examples).
 2. **User prompt** is built per batch, requesting a specific number of examples focused on a rotating topic.
-3. The script calls the LM Studio API, parses the JSONL response, and deduplicates by instruction text.
+3. The script calls the LM Studio API, parses the JSONL response, and deduplicates by input text.
 4. New unique examples are appended to the output file.
 5. Batches continue until the target line count is reached or all batches complete.
 6. The output file is opened in append mode, so re-running continues where it left off.
@@ -120,14 +120,30 @@ python generate_synthetic_data.py --config pirate_config.json
 Each line in the output JSONL file is a valid JSON object:
 
 ```json
-{"instruction": "Convert this sentence to caveman speak: I am going to the store to buy some milk.", "output": "Me go store. Get milk."}
+{"input": "I am going to the store to buy some milk.", "output": "Me go store. Get milk."}
 ```
 
 This format is compatible with standard fine-tuning pipelines (e.g., llama.cpp, Axolotl, Hugging Face).
+
+## Splitting into Train / Eval
+
+Use `split_eval.py` to partition a generated JSONL dataset into separate train and eval files:
+
+```bash
+python split_eval.py caveman_data.jsonl --eval-frac 0.08
+```
+
+| Argument | Description | Default |
+|---|---|---|
+| `input_file` | Path to the full JSONL dataset | (required) |
+| `--eval-frac` | Fraction of lines to hold out for eval | `0.08` (8%) |
+| `--seed` | Random seed for shuffling | `42` |
+
+The script outputs `{input_stem}_train.jsonl` and `{input_stem}_eval.jsonl` in the same directory.
 
 ## Notes
 
 - The output file is **appended**, not overwritten. Delete or rename it if you want a fresh run.
 - Set `temperature` higher (e.g., 1.0–1.2) for more variety, or lower (e.g., 0.7) for more consistent style.
 - `lines_per_batch` should be small enough that the model can fit the response within `max_tokens`.
-- Duplicate detection is case-insensitive on the instruction text.
+- Duplicate detection is case-insensitive on the input text.
